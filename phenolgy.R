@@ -1,5 +1,7 @@
 library(ordinal)
 
+# should load data first
+
 budworm_individuals$stage <- factor(budworm_individuals$stage, ordered = TRUE)
 
 budworm_cm_cloglog_ordinal <- clm(stage ~ ddeg, data = budworm_individuals, link = 'cloglog')
@@ -75,7 +77,11 @@ points(fit_bud3[,6] - fit_bud3[,5], type = "l")
 points(1 - fit_bud3[,6], type = "l")
 
 
+#Using individuals give same results as with table
 
+budworm_cumulative_logit_vglm <- vglm(stage ~ ddeg, data = budworm_individuals,
+                                      cumulative(reverse = FALSE, link = "logitlink", parallel = TRUE)) # reproduces parameter estimates in table 2 of candy
 
+summary(budworm_cumulative_logit_vglm)
 
 
