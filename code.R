@@ -56,8 +56,8 @@ ptwmod2$late_Cat <- factor(ptwmod2$late_Cat, ordered = TRUE)
 #######
 library(ordinal)
 
-mod1 <- clm(late_Cat ~ early + region, data = ptwmod2, link = 'logit')
-mod1
+mod1 <- clm(late_Cat ~ log1p(early) + region, data = ptwmod2, link = 'logit')
+#mod1
 
 summary(mod1)
 
@@ -109,32 +109,83 @@ ptw2_DR1 <- aggregate(ptw2_DR[, 5:7], by = list(early = ptw2_DR$early, region = 
 
 #########
 
+library(VGAM)
+
 mod2 <- vglm(late_Cat ~ early + region, data = ptwmod2, 
-             cumulative(reverse = FALSE, link = "logitlink", parallel = TRUE))
-mod2
+             cumulative(reverse = FALSE, link = "logitlink", parallel = TRUE),
+             control = vglm.control(stepsize = 0.5, maxit = 100))
+#mod2
 summary(mod2)
 
 anova(mod2)
 
-fit_mod2 <- predict(mod2, newdata = data.frame(region = rep("Paterson", 20), early = seq(1, 20)), untransform = TRUE)
-
-plot(fit_mod2[,1], type = "l", ylim = c(0, 1))
-points(fit_mod2[,2] - fit_mod2[,1], type = "l", col = "blue")
-points(1 - fit_mod2[,2], type = "l", col = "red")
 
 
 
 
+# Pass clm's solution (thresholds as-is, slopes negated) as starting values to vglm:
+start_vals <- c(mod1$alpha, -mod1$beta)
 
-mod3 <- vglm(cbind(A, B, C) ~ early + region, cratio(reverse = FALSE), data = ptw2_DR)
+mod2_fixed <- vglm(
+  late_Cat ~ early + region,
+  data = ptwmod2,
+  family = cumulative(reverse = FALSE, link = "logitlink", parallel = TRUE),
+  coefstart = start_vals
+)
+
+logLik(mod2_fixed) # Should now equal -339.44 (matching mod1)
+summary(mod2_fixed)
+
+
+
+fit_mod2_fixed <- predict(mod2_fixed, newdata = data.frame(region = rep("Paterson", 20), early = seq(1, 20)), untransform = TRUE)
+
+plot(fit_mod2_fixed[,1], type = "l", ylim = c(0, 1))
+points(fit_mod2_fixed[,2] - fit_mod2_fixed[,1], type = "l", col = "blue")
+points(1 - fit_mod2_fixed[,2], type = "l", col = "red")
+
+
+
+mod2_scaled <- vglm(
+  late_Cat ~ log1p(early) + region,
+  data = ptwmod2,
+  family = cumulative(reverse = FALSE, link = "logitlink", parallel = TRUE)
+)
+
+
+summary(mod2_scaled)
+logLik(mod2_scaled)
+
+anova(mod2_scaled)
+
+fit_mod2_scaled <- predict(mod2_scaled, newdata = data.frame(region = rep("Paterson", 20), early = seq(1, 20)), untransform = TRUE)
+
+plot(fit_mod2_scaled[,1], type = "l", ylim = c(0, 1))
+points(fit_mod2_scaled[,2] - fit_mod2_scaled[,1], type = "l", col = "blue")
+points(1 - fit_mod2_scaled[,2], type = "l", col = "red")
+
+
+
+
+
+
+# NOT SURE IF THIS MODEL FIT THIS PROBLEM PHYLOSOPHICALLY
+
+
+
+mod3 <- vglm(late_Cat ~ log1p(early) + region,
+             data = ptwmod2, sratio(link = "logitlink", parallel = FALSE, reverse = FALSE))
 mod3
 summary(mod3)
 
 anova(mod3)
 
 
+fit_mod3 <- predict(mod3, newdata = data.frame(region = rep("Paterson", 20), early = seq(1, 20)), untransform = TRUE)
 
-plot(predict(mod3, type = "terms", newdata = data.frame(region = rep("Basin City", 100), early = seq(1, 100)))[,1])
-plot(predict(mod3, newdata = data.frame(region = rep("Basin City", 100), early = seq(1, 100)))[,2])
 
+
+plot(fit_mod3[,1], type = "l", ylim = c(0, 1))
+points(fit_mod3[,2] - fit_mod3[,1], type = "l", col = "blue")
+points(1-fit_mod3[,2], type = "l", col = "red")
 
