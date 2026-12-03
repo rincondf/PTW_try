@@ -68,16 +68,26 @@ legend("right", c("x < 5", "5 <= x <10", "x >= 10"), col = c("black", "blue", "r
 tt <- table(ptwmod2$fieldID, ptwmod2$late_Cat)
 ptw2_DR <- data.frame(ptwmod2[, 1:4], as.data.frame.matrix(tt))
 
-ptw2_DR <- aggregate(ptw2_DR[, 4:7], by = list(year = ptw2_DR$year, region = ptw2_DR$region), sum)
+ptw2_DR1 <- aggregate(ptw2_DR[, 5:7], by = list(early = ptw2_DR$early, region = ptw2_DR$region), sum)
+
+#ptw2_DR1$early <- aggregate(ptw2_DR[, 4], by = list(year = ptw2_DR$year, region = ptw2_DR$region), mean)[, 3]
 
 
-mod2 <- vglm(cbind(A, B, C) ~ early + region, sratio(), data = ptw2_DR)
+
+#########
+
+mod2 <- vglm(cbind(A, B, C) ~ early + region, 
+             cumulative(reverse = FALSE, link = "logitlink", parallel = TRUE), data = ptw2_DR1)
 mod2
 summary(mod2)
 
 anova(mod2)
 
-plot(predict(mod2, untransform = TRUE)[, 2])
+fit_mod2 <- predict(mod2, newdata = data.frame(region = rep("Paterson", 100), early = seq(1, 100)), untransform = TRUE)
+
+plot(fit_mod2[,1], type = "l", ylim = c(0, 1))
+points(fit_mod2[,2] - fit_mod2[,1], type = "l")
+points(1 - fit_bud2[,2], type = "l")
 
 
 
